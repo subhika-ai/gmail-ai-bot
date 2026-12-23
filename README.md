@@ -1,188 +1,67 @@
-# 📧 Gmail AI Assistant with RAG
+# Gmail AI Assistant
 
-An intelligent email automation system that reads incoming emails, understands context, and generates human-like replies using AI.
+An email automation service that monitors a Gmail inbox, retrieves relevant context for each incoming message, and generates and sends a reply using an LLM. Built with the Gmail API and OpenAI's `gpt-4o-mini`.
 
-This project integrates the Gmail API with an AI-powered response engine and a lightweight Retrieval-Augmented Generation (RAG) system to produce context-aware replies.
+## How it works
 
----
+1. **Poll** — checks the inbox on a configurable interval for unread mail, excluding promotions and social categories.
+2. **Filter** — skips automated senders (no-reply, newsletters, notifications, bounces) so the bot never replies to machines.
+3. **Retrieve context** — two layers of context are assembled before generating a reply:
+   - a keyword-matched knowledge base covering topics such as meetings, pricing, deadlines, and collaboration, and
+   - the last five messages of the email thread, so replies stay aware of the prior conversation.
+4. **Generate** — the context, thread history, and incoming email are combined into a structured prompt with persona, tone, and grounding rules (no fabricated facts or commitments, concise replies, clear next step). If the model call fails, a safe fallback reply is used.
+5. **Send and track** — the reply is sent in the same Gmail thread, the message is marked read, and replied message IDs are persisted to disk so restarts never cause duplicate replies.
 
-## 🚀 Features
+## Tech stack
 
-* 📥 **Automated Email Reading**
-  Fetches unread emails using Gmail API.
+- Python
+- Gmail API (`google-api-python-client`, OAuth 2.0 via `google-auth` / `google-auth-oauthlib`)
+- OpenAI API (`gpt-4o-mini`)
+- `python-dotenv` for configuration
 
-* 🤖 **AI-Powered Reply Generation**
-  Uses OpenAI models to generate smart, human-like responses.
+## Setup
 
-* 🧠 **RAG (Retrieval-Augmented Generation)**
-  Enhances replies using:
-
-  * Custom knowledge base
-  * Email thread history
-
-* 🧵 **Thread Awareness**
-  Maintains conversation context by analyzing previous emails.
-
-* 🚫 **Spam & Automated Email Filtering**
-  Skips newsletters, no-reply emails, and system-generated messages.
-
-* ⚡ **Fallback Safety Mode**
-  If AI fails (quota/API issues), sends a safe default response.
-
-* 🔁 **Continuous Monitoring Loop**
-  Checks inbox at regular intervals and replies automatically.
-
----
-
-## 🏗️ Architecture Overview
-
-```
-Incoming Email
-      ↓
-Gmail API Fetch
-      ↓
-Filter (Spam / Automated)
-      ↓
-RAG Layer
-  ├── Knowledge Base Matching
-  └── Thread History Retrieval
-      ↓
-Prompt Builder
-      ↓
-OpenAI API (LLM)
-      ↓
-Generated Reply
-      ↓
-Send via Gmail API
+```bash
+pip install openai google-api-python-client google-auth google-auth-oauthlib python-dotenv
 ```
 
----
+1. Create a Google Cloud project, enable the Gmail API, and download OAuth client credentials as `credentials.json` in this folder.
+2. Generate your access token:
 
-## 🛠️ Tech Stack
+   ```bash
+   python generate_token.py
+   ```
 
-* **Python**
-* **Gmail API (Google API Client)**
-* **OAuth 2.0 Authentication**
-* **OpenAI API**
-* **dotenv (Environment Management)**
+3. Create a `.env` file:
 
----
+   ```env
+   OPEN_API_KEY=your_openai_api_key
+   CHECK_INTERVAL=60
+   YOUR_NAME=Your Name
+   YOUR_ROLE=Your Role
+   REPLY_TONE=professional and friendly
+   ```
 
-## 📂 Project Structure
+4. Run the bot:
 
-```
-gmail-ai-bot/
-│
-├── gmail_ai_bot_rag.py    # Main bot logic
-├── generate_token.py      # OAuth authentication flow
-├── credentials.json       # Google API credentials (ignored)
-├── token.json             # OAuth token (ignored)
-├── .env                   # Environment variables (ignored)
-├── .gitignore             # Sensitive files excluded
-└── bot.log                # Runtime logs
-```
+   ```bash
+   python gmail_ai_bot_rag.py
+   ```
 
----
+`credentials.json`, `token.json`, and `.env` are git-ignored and must never be committed.
 
-## ⚙️ Setup Instructions
-
-### 1️⃣ Clone the repository
+## Project structure
 
 ```
-git clone https://github.com/your-username/gmail-ai-bot.git
-cd gmail-ai-bot
+gmail_ai_bot_rag.py   # Main service: polling, retrieval, prompt building, reply generation
+generate_token.py     # One-time OAuth flow that produces token.json
+output.png            # Sample output screenshot
 ```
 
----
+## Notes
 
-### 2️⃣ Install dependencies
-
-```
-pip install google-auth google-auth-oauthlib google-api-python-client openai python-dotenv
-```
+The knowledge-base retrieval is intentionally lightweight (keyword matching over curated context chunks) — it keeps the service dependency-free while demonstrating the retrieval-then-generate pattern. A natural next step is embedding-based retrieval over a larger document set.
 
 ---
 
-### 3️⃣ Setup environment variables
-
-Create a `.env` file:
-
-```
-OPEN_API_KEY=your_openai_api_key
-CHECK_INTERVAL=60
-YOUR_NAME=Your Name
-YOUR_ROLE=Your Role
-REPLY_TONE=professional and friendly
-```
-
----
-
-### 4️⃣ Setup Gmail API
-
-* Enable Gmail API in Google Cloud Console
-* Download `credentials.json`
-* Place it in the project folder
-
----
-
-### 5️⃣ Generate OAuth token
-
-```
-python generate_token.py
-```
-
----
-
-### 6️⃣ Run the bot
-
-```
-python gmail_ai_bot_rag.py
-```
-
----
-
-## ⚠️ Limitations
-
-* OpenAI API usage depends on quota and billing
-* If quota is exceeded, the system switches to fallback responses
-* Basic keyword-based RAG (no vector database)
-
----
-
-## 🔮 Future Improvements
-
-* 🔍 Vector database integration (FAISS / ChromaDB)
-* 📊 Email classification using ML models
-* 🧾 Smart summarization of long threads
-* 🌐 Web dashboard for monitoring
-* ⚡ Rate limiting & batching for API efficiency
-
----
-
-## 💡 Key Concepts Demonstrated
-
-* Retrieval-Augmented Generation (RAG)
-* API Integration (Gmail + OpenAI)
-* OAuth 2.0 Authentication
-* Prompt Engineering
-* Error Handling & Fallback Design
-* Automation Systems Design
-
----
-
-## 👨‍💻 Author
-
-**Subhika S**
-
----
-
-## ⭐ Notes
-
-This project focuses on system design and integration of AI into real-world workflows.
-Even with API limitations, the architecture is fully functional and extensible.
-
----
-
-## 📌 Summary
-
-A production-style AI email assistant demonstrating how LLMs can be combined with real APIs and contextual retrieval to automate communication intelligently.
+**Author:** Subhika S — [GitHub](https://github.com/subhika-ai) · [Portfolio](https://subhika-ai.github.io/)
